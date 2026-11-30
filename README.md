@@ -144,6 +144,10 @@ DubForge.bat auto  VIDEO
 
 `DubForge/launcher/build.cmd` compiles `DubForge.exe`, and `DubForge/installer/build_setup.ps1` packs the app into `dist/DubForge Setup.exe`. Both use the C# compiler that comes with Windows (.NET Framework 4.5 or newer), so no SDK is needed.
 
+## License
+
+DubForge's own code is under the [MIT License](LICENSE). The tools and models it uses keep their own licenses (see below).
+
 ## Credits
 
 DubForge relies on ffmpeg, whisper.cpp with OpenAI's Whisper models, Silero VAD, Demucs, sherpa-onnx, 3D-Speaker ERes2Net and pyannote segmentation. Each belongs to its authors and is used under its own license.
