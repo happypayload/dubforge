@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+
+# build output: only the installer is kept
+dist/*
+!dist/DubForge Setup.exe
+
+# notes and tools about the game's own internals stay local
+EVIDENCE.md
+tools/pck_extract.py
+tools/gdc2gd.js
+tools/pe_imports.py
