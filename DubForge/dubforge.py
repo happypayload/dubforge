@@ -32,7 +32,7 @@ try:
 except ImportError:  # only speaker guessing and backing splicing need it
     np = None
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 MAX_LINES = 500           # PackLoader.MAX_LINES
 LINE_PAD_START = 0.10     # same padding the in-game auto lines use
 LINE_PAD_END = 0.15

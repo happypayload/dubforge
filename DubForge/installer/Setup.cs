@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 static class Setup
 {
-    const string Version = "1.0.0";
+    const string Version = "1.1.0";
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DubForge";
     const string Manifest = "installed.txt";
     const string UninstallerName = "Uninstall DubForge.exe";
