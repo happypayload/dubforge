@@ -487,10 +487,13 @@ class App:
             json.dump(data, f)
         return data
 
-    def save_lines(self, pid, lines, unsure=None):
+    def save_lines(self, pid, lines, unsure=None, colors=None):
         proj = self.project(pid)
         if unsure is not None:
             proj.meta["unsure"] = [round(float(t), 3) for t in unsure]
+        if colors is not None:   # speaker -> "#rrggbb"
+            proj.meta["colors"] = {str(n): c for n, c in colors.items() if re.fullmatch(r"#[0-9a-f]{6}", str(c))}
+        if unsure is not None or colors is not None:
             proj.save()
         clean = []
         for l in lines:
@@ -1000,7 +1003,7 @@ def make_handler(app):
                     df.cancel_all()
                     return self.send_json({"ok": True})
                 if p == "/api/save":
-                    return self.send_json({"saved": app.save_lines(b["id"], b["lines"], b.get("unsure"))})
+                    return self.send_json({"saved": app.save_lines(b["id"], b["lines"], b.get("unsure"), b.get("colors"))})
                 if p == "/api/projects_dir":   # where new projects go
                     if os.environ.get("DUBFORGE_PROJECTS_DIR"):
                         raise df.DubForgeError("The projects folder is set by DUBFORGE_PROJECTS_DIR.")

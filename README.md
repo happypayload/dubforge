@@ -53,7 +53,7 @@ Lines from different speakers may overlap, because in the game every take plays 
 
 ![Right-click menu in the editor](docs/images/4-editor-right-click-menu.png)
 
-Right-clicking a line, a lane, a character or the video opens a menu with more options: split at the playhead and give the rest to someone else, let someone talk over a line, join, rename, merge characters, use the current frame as the pack icon, and fit the video to the window.
+Right-clicking a line, a lane, a character or the video opens a menu with more options: split at the playhead and give the rest to someone else, let someone talk over a line, join, rename, merge characters, use the current frame as the pack icon, and fit the video to the window. A character's menu also has *Color*, with twelve presets and a free color picker. Chosen colors are saved with the project and only show in DubForge, since packs have no place for them.
 
 Keyboard shortcuts: Space plays and pauses, Enter plays the selected line, 1 to 9 give the selection to a character, N adds a line and asks who talks, S splits, M joins with the next line, Del deletes, Ctrl+Z and Ctrl+Y undo and redo. Press `?` in the editor for the full list. Everything saves automatically.
 

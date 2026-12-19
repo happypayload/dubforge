@@ -494,3 +494,12 @@ details.more .form { margin-top: 16px; }
 /* settings: projects folder */
 .projdir-tools { display: flex; gap: 8px; margin-top: 8px; }
 .projdir-note { display: block; margin-top: 6px; font-size: 12px; }
+
+/* speaker colors */
+.swatches { display: grid; grid-template-columns: repeat(6, 26px); gap: 8px; padding: 8px 10px; justify-content: center; }
+.pop .swatches button { width: 26px; height: 26px; padding: 0; border-radius: 8px; }
+.pop .swatches button:hover { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
+.pop .swatches button.on { box-shadow: 0 0 0 2px #1b1f2a, 0 0 0 4px #fff; }
+.colorpick { position: fixed; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.cc-head .dot.pick { cursor: pointer; }
+.cc-head .dot.pick:hover { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }

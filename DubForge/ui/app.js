@@ -135,6 +135,7 @@ function buildMenu(items, level) {
   const m = el(`<div class="pop on" data-level="${level}"></div>`);
   for (const it of items) {
     if (it === '-') { m.append(el('<hr>')); continue; }
+    if (it.node) { m.append(it.node); continue; }
     if (it.header) { m.append(el(`<div class="hdr">${esc(it.header)}</div>`)); continue; }
     const lead = it.color ? `<span class="mdot" style="background:${it.color}"></span>` : icon(it.icon || 'more');
     const b = el(`<button class="${it.danger ? 'danger' : ''}" ${it.disabled ? 'disabled' : ''}>${lead}<span class="lbl">${esc(it.label)}</span>
@@ -854,7 +855,7 @@ function renderCast() {
     const sim = simE && people.some(o => o.name === simE[0]) ? simE[0] : '';
     const sugg = [...hintsFor.map(h => h[0]), ...heard].filter((n, i, a) => a.indexOf(n) === i && !used.has(n)).slice(0, 6);
     const card = el(`<div class="castcard ${isAuto ? 'auto' : ''}">
-      <div class="cc-head"><span class="dot" style="background:${c.name ? colorOf(c.name) : 'transparent;border:1.5px dashed #6f7690'}"></span>
+      <div class="cc-head"><span class="dot${c.name ? ' pick' : ''}" ${c.name ? 'title="Color"' : ''} style="background:${c.name ? colorOf(c.name) : 'transparent;border:1.5px dashed #6f7690'}"></span>
         ${c.name ? `<input class="input cc-name" value="${esc(c.name)}" spellcheck="false">` : `<b>${label}</b>`}
         <span class="stat">${nLines(c.idx.length)} · ${fmtDur(c.secs)}</span>${isAuto ? '<span class="badge good">auto</span>' : ''}
         <div class="spacer"></div><button class="icon-btn cc-more" title="More">${icon('more')}</button></div>
@@ -864,6 +865,8 @@ function renderCast() {
     </div>`);
     const inp = card.querySelector('.cc-name');
     if (inp) {
+      const dot = card.querySelector('.cc-head .dot');
+      dot.onclick = () => { const r = dot.getBoundingClientRect(); menuAt(r.left, r.bottom + 6, colorMenu(c.name)); };
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
       inp.addEventListener('change', () => castRename(c.name, inp.value.trim()));
       card.querySelectorAll('.cc-hints button').forEach(b => b.onclick = () => castRename(c.name, b.dataset.n));
@@ -874,6 +877,7 @@ function renderCast() {
     card.querySelector('.cc-more').onclick = e => {
       const others = people.filter(o => o.name !== c.name);
       popMenu(e.currentTarget, [
+        ...(c.name ? [{ label: 'Color', color: colorOf(c.name), sub: colorMenu(c.name) }] : []),
         ...others.slice(0, 10).map(o => ({ label: `Same person as ${o.name}`, icon: 'merge', fn: () => castRename(c.name, o.name) })),
         ...(others.length ? ['-'] : []),
         { label: 'Delete these lines', icon: 'trash', danger: true, fn: async () => {
@@ -898,7 +902,7 @@ function castRename(from, to) {
   if (!to || to === from) return renderCast();
   const merge = E.lines.some(l => l.character === to);
   mutate(() => E.lines.forEach(l => { if (l.character === from) l.character = to; }));
-  if (!E.colors[to]) E.colors[to] = E.colors[from];
+  if (!merge && from) E.colors[to] = colorOf(from);
   if (E.meta.cast && E.meta.cast.named) for (const k in E.meta.cast.named) if (E.meta.cast.named[k] === from) E.meta.cast.named[k] = to;
   const simMap = (E.meta.cast && E.meta.cast.similar) || {};
   if (simMap[from]) { simMap[to] = simMap[from]; delete simMap[from]; }
@@ -912,7 +916,7 @@ function castPlay(i, btn) {
   $$('.cc-samples button.playing').forEach(b => b.classList.remove('playing'));
   if (btn) btn.classList.add('playing');
   const l = E.lines[i];
-  $('#castNow').innerHTML = (l.character ? `<span class="who" style="background:${colorOf(l.character)}">${esc(l.character)}</span>` : '') + esc(l.text);
+  $('#castNow').innerHTML = (l.character ? `<span class="who" style="${whoStyle(l.character)}">${esc(l.character)}</span>` : '') + esc(l.text);
   E.sel = i;
   playLine(i);
 }
@@ -931,7 +935,7 @@ async function openEditor(id, opts = {}) {
   api('project/opened', { id }).catch(() => {});
   Object.assign(E, {
     on: true, id, d, meta: d.meta, lines: d.lines, sel: d.lines.length ? 0 : -1, hist: [], fut: [], editSnap: null,
-    dirty: false, saving: false, colors: {}, extra: [], order: [], iconCustom: !!d.has_icon, filter: null, search: '', r0: d.meta.range[0], dur: d.meta.duration,
+    dirty: false, saving: false, colors: { ...(d.meta.colors || {}) }, keepColors: !!d.meta.colors, extra: [], order: [], iconCustom: !!d.has_icon, filter: null, search: '', r0: d.meta.range[0], dur: d.meta.duration,
     peaks: Uint8Array.from(atob(peaks.b64), c => c.charCodeAt(0)), prate: peaks.rate, view: { t0: 0, pps: 40 },
     playUntil: null, sideFailed: false, loop: false, autoNext: true, drag: null, usingProxy: false, curLine: -1,
     multi: new Set(), unsure: new Set((d.meta.unsure || []).map(t => (+t).toFixed(2))),
@@ -1094,7 +1098,7 @@ function frame() {
     E.curLine = li; E.curKey = key;
     $('#vsub').innerHTML = now.map(k => {
       const l = E.lines[k];
-      return `<div class="sl">${l.character ? `<span class="who" style="background:${colorOf(l.character)}">${esc(l.character)}</span>` : ''}${esc(l.text)}</div>`;
+      return `<div class="sl">${l.character ? `<span class="who" style="${whoStyle(l.character)}">${esc(l.character)}</span>` : ''}${esc(l.text)}</div>`;
     }).join('');
     $$('#lines .lrow.playing').forEach(r => r.classList.remove('playing'));
     const row = $(`#lines .lrow[data-i="${li}"]`); if (row) row.classList.add('playing');
@@ -1129,8 +1133,41 @@ function charOrder() {
 }
 function colorOf(name) {
   if (!name) return '#59607a';
-  if (!E.colors[name]) { const used = Object.keys(E.colors).length; E.colors[name] = PALETTE[used % PALETTE.length]; }
+  if (!E.colors[name]) {
+    const used = Object.values(E.colors);
+    E.colors[name] = PALETTE.find(c => !used.includes(c)) || PALETTE[used.length % PALETTE.length];
+  }
   return E.colors[name];
+}
+// black or white text, whichever reads better on the color
+function inkOn(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return r * .299 + g * .587 + b * .114 > 120 ? '#111' : '#fff';
+}
+const whoStyle = name => `background:${colorOf(name)};color:${inkOn(colorOf(name))}`;
+function setColor(name, hex) {
+  E.colors[name] = hex.toLowerCase();
+  E.keepColors = true;   // from now on the project remembers every speaker's color
+  markDirty();
+  if (S.view === 'cast') renderCast(); else renderAll();
+}
+function colorMenu(name) {
+  const grid = el(`<div class="swatches">${PALETTE.map(c => `<button class="${c === colorOf(name) ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`);
+  grid.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); closeMenus(); setColor(name, b.dataset.c); });
+  return [{ node: grid }, { label: 'Custom color…', icon: 'edit', fn: () => customColor(name) }];
+}
+const lastMouse = { x: 0, y: 0 };
+document.addEventListener('mousedown', e => { lastMouse.x = e.clientX; lastMouse.y = e.clientY; }, true);
+function customColor(name) {
+  const id = E.id;
+  $$('.colorpick').forEach(x => x.remove());
+  const inp = el(`<input type="color" class="colorpick" value="${colorOf(name)}">`);
+  inp.style.left = clamp(lastMouse.x, 8, innerWidth - 260) + 'px';
+  inp.style.top = clamp(lastMouse.y, 8, innerHeight - 340) + 'px';
+  document.body.append(inp);
+  inp.oninput = () => { if (E.on && E.id === id) setColor(name, inp.value); };
+  inp.onchange = () => inp.remove();
+  inp.click();
 }
 const ukey = l => l.start.toFixed(2);
 const isUnsure = l => E.unsure.has(ukey(l));
@@ -1171,6 +1208,7 @@ function charMenuAt(x, y, name, n) {
     { label: E.filter === name ? 'Show all lines' : 'Show only their lines', icon: 'eye', fn: () => { E.filter = E.filter === name ? null : name; renderAll(); } },
     '-',
     { label: 'Rename…', icon: 'edit', fn: () => renameChar(name) },
+    { label: 'Color', color: colorOf(name), sub: colorMenu(name) },
     { label: 'Merge into…', icon: 'merge', sub: charOrder().map(c => c[0]).filter(o => o !== name).map(o => ({ label: o, color: colorOf(o), fn: () => renameChar(name, o) })) },
     { label: `Remove from ${nLines(n)}`, icon: 'x', danger: true, fn: () => { mutate(() => E.lines.forEach(l => { if (l.character === name) l.character = ''; })); E.extra = E.extra.filter(x => x !== name); renderAll(); } },
   ]);
@@ -1180,7 +1218,7 @@ async function renameChar(name, to) {
   const nn = to || await promptBox(`Rename “${name}”`, '', name, 'Rename', others);
   if (!nn || nn === name) return;
   mutate(() => E.lines.forEach(l => { if (l.character === name) l.character = nn; }));
-  if (!E.colors[nn]) E.colors[nn] = E.colors[name];
+  if (!others.includes(nn)) E.colors[nn] = colorOf(name);
   E.extra = E.extra.map(x => x === name ? nn : x);
   if (!others.includes(nn)) E.order = E.order.map(x => x === name ? nn : x);
   if (E.filter === name) E.filter = nn;
@@ -1281,6 +1319,7 @@ function laneMenu(x, y, name, t) {
     { label: `Add a line ${name ? 'for ' + name : ''} at the playhead`, icon: 'plus', fn: () => addLineAt(nowT(), name) },
     { label: 'Play from here', icon: 'play', fn: () => { seek(t); E.playUntil = null; vid.play().catch(() => {}); } },
     ...(name ? ['-', { label: 'Rename…', icon: 'edit', fn: () => renameChar(name) },
+      { label: 'Color', color: colorOf(name), sub: colorMenu(name) },
       { label: 'Select all their lines', icon: 'check', fn: () => { E.multi = new Set(E.lines.filter(l => l.character === name)); renderAll(); } }] : []),
   ]);
 }
@@ -1304,7 +1343,7 @@ function renderLines() {
     const sel = i === E.sel || E.multi.has(l);
     return `<div class="lrow ${sel ? 'sel' : ''} ${E.multi.has(l) ? 'multi' : ''} ${long ? 'long' : ''}" data-i="${i}">
       <span class="no">${i + 1}</span><span class="t">${fmt(l.start)}</span>
-      <span class="who ${l.character ? '' : 'empty'}" style="${l.character ? `background:${colorOf(l.character)}` : ''}">${esc(l.character || 'nobody')}${un ? ' <b class="q">?</b>' : ''}${overlaps(l) ? ' <b class="ov" title="Talks over someone">⇄</b>' : ''}</span>
+      <span class="who ${l.character ? '' : 'empty'}" style="${l.character ? whoStyle(l.character) : ''}">${esc(l.character || 'nobody')}${un ? ' <b class="q">?</b>' : ''}${overlaps(l) ? ' <b class="ov" title="Talks over someone">⇄</b>' : ''}</span>
       <span class="tx ${l.text ? '' : 'blank'}">${esc(l.text || 'no text')}</span></div>`;
   });
   box.innerHTML = parts.join('') || '<div class="empty">No lines match.</div>';
@@ -1572,7 +1611,7 @@ async function saveNow(keepalive = false) {
   $('#edSave').textContent = 'Saving…';
   try {
     const unsure = E.lines.filter(isUnsure).map(l => +l.start.toFixed(3));
-    await api('save', { id: E.id, lines: E.lines, unsure }, { keepalive });
+    await api('save', { id: E.id, lines: E.lines, unsure, colors: E.keepColors ? E.colors : undefined }, { keepalive });
     $('#edSave').textContent = 'Saved'; $('#edSave').className = 'savestate';
   } catch (e) { E.dirty = true; $('#edSave').textContent = 'Not saved!'; failToast(e); }
   E.saving = false;
@@ -1688,6 +1727,7 @@ function drawTL() {
     const c = colorOf(l.character), sel = i === E.sel || E.multi.has(l);
     ctx.globalAlpha = sel ? .55 : .32; ctx.fillStyle = c; ctx.fillRect(x1, y, x2 - x1, h);
     ctx.globalAlpha = 1; ctx.fillRect(x1, y, 3, h);
+    if (inkOn(c) === '#fff') { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(x1 + .5, y + .5, x2 - x1 - 1, h - 1); }
     if (isUnsure(l)) { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#ffc24b'; ctx.lineWidth = 1; ctx.strokeRect(x1 + .5, y + .5, x2 - x1 - 1, h - 1); ctx.setLineDash([]); }
     if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(x1 + .75, y + .75, x2 - x1 - 1.5, h - 1.5); }
     if (x2 - x1 > 26 && h >= 14) {
